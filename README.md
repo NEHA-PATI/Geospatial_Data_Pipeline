@@ -65,3 +65,12 @@ python extract.py
 python load_postgres.py
 psql -h localhost -U postgres -d geo_warehouse -f queries.sql
 
+
+<img width="398" height="219" alt="Screenshot 2026-12-14 134422" src="https://github.com/user-attachments/assets/d74cdcdc-e4f9-46f6-8004-70aa001634f9" />
+
+<img width="367" height="113" alt="Screenshot 2026-12-14 133715" src="https://github.com/user-attachments/assets/873e3bac-cbf8-43bd-92f1-3aa908bacd0a" />
+
+<img width="305" height="109" alt="Screenshot 2026-12-14 131749" src="https://github.com/user-attachments/assets/eaa58f98-d9a1-4ce5-8dc6-7c9030bfca4e" />
+
+
+
