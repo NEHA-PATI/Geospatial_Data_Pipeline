@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).with_name(".env"))
 import psycopg2
 
-from extract import AOI_BBOX
+from backend1.extract_raw import AOI_BBOX
 from validate import validate_and_clean_records
 
 logging.basicConfig(

@@ -8,7 +8,7 @@ __pycache__/
 
 #Backends
 backend/
-
+data/
 # Distribution / packaging
 .Python
 build/
