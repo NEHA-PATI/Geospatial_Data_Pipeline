@@ -71,3 +71,28 @@ class CDSEra5AsyncAdapter:
         )
         target.write_text(json.dumps(asdict(record), indent=2), encoding="utf-8")
         return {"status": "QUEUED_SPEC_WRITTEN", "output_path": str(target), "record_count": 0}
+
+    def fetch_slice(self, spec, aoi, window, out_dir, run_id):
+        """Inspect CDS authentication/configuration; never submit or download."""
+        out_dir.mkdir(parents=True, exist_ok=True)
+        target = out_dir / f"{spec.name}_{window.label}.json"
+        api_url = os.getenv("CDS_API_URL", "https://cds.climate.copernicus.eu/api").rstrip("/")
+        api_key = os.getenv("CDS_API_KEY", "").strip()
+        if not api_key or api_key == "*":
+            doc = {"run_id": run_id, "dataset": spec.name, "window": [window.start_date.isoformat(), window.end_date.isoformat()], "status": "DEFERRED", "reason": "CDS_API_KEY missing or placeholder.", "inspect_only": True, "observations": []}
+            target.write_text(json.dumps(doc, indent=2), encoding="utf-8")
+            return {"status": "DEFERRED", "output_path": str(target), "record_count": 0}
+        result = self.submit_job_manifest(spec, aoi, window, out_dir, run_id)
+        manifest = json.loads(Path(result["output_path"]).read_text(encoding="utf-8"))
+        manifest["inspect_only"] = True
+        manifest["status"] = "AUTH_CONFIGURED_NO_REQUEST_SUBMITTED"
+        manifest["resource_uri"] = f"{api_url}/v2/resources/reanalysis-era5-land"
+        manifest["request_uri"] = f"{api_url}/v2/resources/reanalysis-era5-land"
+        manifest["links"] = {
+            "cds_resource": manifest["resource_uri"],
+            "api_documentation": "https://cds.climate.copernicus.eu/how-to-api",
+        }
+        manifest["source_uris"] = [manifest["resource_uri"]]
+        manifest["note"] = "CDS key is configured. No CDS request or file download was performed in inspect-only phase."
+        target.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        return {"status": "INSPECTED", "output_path": str(target), "record_count": 0}

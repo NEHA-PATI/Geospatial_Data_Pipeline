@@ -10,6 +10,7 @@ from adapters.base import DatasetFetchAdapter, load_dotenv_if_present
 from adapters.open_meteo_adapter import OpenMeteoForecastAdapter
 from adapters.jrc_surface_water_adapter import JRCSurfaceWaterAdapter
 from adapters.soilgrids_adapter import SoilGridsWCSAdapter
+from adapters.cds_era5_adapter import CDSEra5AsyncAdapter
 from adapters.stac_adapter import STACSearchAdapter
 from config.datasets import DatasetSpec
 from config.location import AOIBoundary
@@ -60,7 +61,7 @@ def get_adapter_for_dataset(dataset_name: str) -> DatasetFetchAdapter:
     if dataset_name == "jrc_surface_water":
         return JRCSurfaceWaterAdapter()
     if dataset_name == "era5_land":
-        return DeferredAuthAdapter("CDS API async request/download workflow not yet enabled.")
+        return CDSEra5AsyncAdapter()
     if dataset_name in {"gpm_imerg", "smap_l4_sm", "modis_et", "modis_lai_fpar"}:
         if not cmr_enabled:
             return DeferredAuthAdapter("NASA_CMR_ENABLED=false; enable Earthdata token + CMR client for granule fetch.")

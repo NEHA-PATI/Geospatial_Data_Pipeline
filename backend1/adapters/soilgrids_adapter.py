@@ -36,7 +36,7 @@ class SoilGridsWCSAdapter:
                 }
             )
             req = urllib.request.Request(
-                f"{base_url}?{qs}",
+                f"{base_url}/phh2o?{qs}",
                 headers={"User-Agent": "maatitrace-ml/0.2"},
             )
             timeout = float(os.getenv("HTTP_TIMEOUT_SECONDS", "30"))
@@ -51,7 +51,7 @@ class SoilGridsWCSAdapter:
                     f"content_type={content_type!r}, body_prefix={xml_text[:200]!r}"
                 )
             root_name = root.tag.split("}")[-1]
-            if root_name.lower() != "wcs_capabilities":
+            if root_name.lower() not in {"wcs_capabilities", "capabilities"}:
                 raise RuntimeError(
                     f"Unexpected SoilGrids WCS root tag {root.tag!r}; "
                     f"content_type={content_type!r}"
@@ -63,7 +63,7 @@ class SoilGridsWCSAdapter:
                 # Catalog all standard 0-200 cm depth intervals for core soil properties.
                 ids = [e.text.strip() for e in root.iter() if e.tag.split("}")[-1].lower() == "coverageid" and e.text]
                 coverages = [x for x in ids if re.match(
-                    r"^(phh2o|soc|clay|sand)_(0-5|5-15|15-30|30-60|60-100|100-200)cm_Q0\\.5$", x
+                    r"^(phh2o|soc|clay|sand)_(0-5|5-15|15-30|30-60|60-100|100-200)cm_Q0\.5$", x
                 )]
                 if not coverages:
                     raise RuntimeError("No standard SoilGrids 0-200 cm coverages found in GetCapabilities")
@@ -71,12 +71,9 @@ class SoilGridsWCSAdapter:
             min_lon, min_lat, max_lon, max_lat = aoi.bbox
             for coverage_id in coverages:
                 property_name = coverage_id.split("_", 1)[0]
-                map_path = os.getenv(
-                    f"SOILGRIDS_{property_name.upper()}_MAP",
-                    f"/map/{property_name}.map",
-                )
-                coverage_url = base_url + "?" + urllib.parse.urlencode([
-                    ("map", map_path), ("service", "WCS"), ("version", "2.0.1"),
+                coverage_endpoint = f"{base_url}/{property_name}"
+                coverage_url = coverage_endpoint + "?" + urllib.parse.urlencode([
+                    ("service", "WCS"), ("version", "2.0.1"),
                     ("request", "GetCoverage"), ("coverageid", coverage_id),
                     ("format", "GEOTIFF_INT16"),
                     ("subset", f"Long({min_lon},{max_lon})"),
@@ -94,7 +91,9 @@ class SoilGridsWCSAdapter:
                 "xml_bytes": len(xml_text),
                 "content_type": content_type,
                 "status": "CATALOGED",
+                "inspect_only": True,
                 "coverages": coverage_urls,
+                "source_uris": [x["source_uri"] for x in coverage_urls],
                 "observations": [],
             }
             target.write_text(json.dumps(doc, indent=2), encoding="utf-8")

@@ -19,10 +19,10 @@ class JRCSurfaceWaterAdapter:
                     out_dir: Path, run_id: str) -> dict[str, Any]:
         out_dir.mkdir(parents=True, exist_ok=True)
         target = out_dir / f"{spec.name}_{window.label}.json"
-        template = os.getenv(
-            "JRC_SURFACE_WATER_COG_URL_TEMPLATE",
-            "https://storage.googleapis.com/global-surface-water/occurrence/occurrence_{tile}_v1_5_2024.tif",
-        ).strip()
+        template = os.getenv("JRC_SURFACE_WATER_COG_URL_TEMPLATE", "").strip() or (
+            "https://storage.googleapis.com/global-surface-water/occurrence/"
+            "occurrence_{tile}_v1_5_2024.tif"
+        )
         min_lon, min_lat, max_lon, max_lat = aoi.bbox
         lon0, lon1 = math.floor(min_lon / 10) * 10, math.floor(max_lon / 10) * 10
         lat0, lat1 = math.floor(min_lat / 10) * 10, math.floor(max_lat / 10) * 10
@@ -33,7 +33,8 @@ class JRCSurfaceWaterAdapter:
                 urls.append(template.format(tile=tile, start=window.start_date.isoformat(), end=window.end_date.isoformat(), min_lon=min_lon, min_lat=min_lat, max_lon=max_lon, max_lat=max_lat))
         try:
             target.write_text(json.dumps({"run_id": run_id, "dataset": spec.name, "window": [window.start_date.isoformat(), window.end_date.isoformat()],
-                "status": "CATALOGED", "source_uris": urls, "source_type": "geotiff_or_cog", "observations": []}, indent=2), encoding="utf-8")
+                "status": "CATALOGED", "source_uris": urls, "source_type": "geotiff_or_cog",
+                "inspect_only": True, "observations": []}, indent=2), encoding="utf-8")
             return {"status": "CATALOGED", "output_path": str(target), "record_count": 0}
         except Exception as exc:
             target.write_text(json.dumps({"run_id": run_id, "dataset": spec.name, "status": "FAILED", "source_uris": urls, "error": str(exc), "observations": []}, indent=2), encoding="utf-8")
